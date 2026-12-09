@@ -33,6 +33,7 @@ const CreatePage = () => {
                 toast.success('Project created successsfully');
                 reftech();
                 reset();
+                checkCredits.reset();
             },
             onError : () =>{
                 toast.error('Failed to create Project');

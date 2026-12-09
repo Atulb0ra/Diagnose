@@ -1,7 +1,7 @@
 'use server'
 import "dotenv/config";
 
-import { streamText } from 'ai'
+import { generateText } from 'ai'
 import { createGroq } from '@ai-sdk/groq'
 import { generateEmbedding } from "@/lib/gemini";
 import { db } from "@/server/db";
@@ -10,6 +10,8 @@ import { db } from "@/server/db";
 const groq = createGroq({
   apiKey: process.env.GROQ_API_KEY!,
 })
+
+const MAX_CONTEXT_CHARS = 8_000
 
 export async function askQuestion(question: string, projectId: string) {
     const queryVector = await generateEmbedding(question)
@@ -26,12 +28,26 @@ AND "projectId" = ${projectId}
 ORDER BY similarity DESC
 LIMIT 10;
 `
+    /*
     let context = ''
     for (const doc of result) {
         context += `source : ${doc.filename}\ncode content: ${doc.sourceCode}\nsummary: ${doc.summary}\n\n`
     }
-        const response = await streamText({
-            model: groq('llama-3.3-70b-versatile'),
+    */
+    let context = ''
+    for (const doc of result) {
+        const entry = `source: ${doc.filename}\ncode content: ${doc.sourceCode}\nsummary: ${doc.summary}\n\n`
+        const remainingChars = MAX_CONTEXT_CHARS - context.length
+        if (remainingChars <= 0) break
+        if (entry.length > remainingChars) {
+            context += `${entry.slice(0, remainingChars)}\n[Additional context omitted to fit model limits.]`
+            break
+        }
+        context += entry
+    }
+        const { text } = await generateText({
+            model: groq('openai/gpt-oss-120b'),
+            maxOutputTokens: 1024,
             prompt: `You are an AI code assistant who answers questions about the codebase.
 Your target audience is a technical intern who is new to the project.
 
@@ -58,12 +74,8 @@ AI assistant will not invent anything that is not drawn directly from the contex
 Answer in markdown syntax, with code snippets if needed.
 Be as detailed as possible when answering, especially when explaining code-related questions.`,
         });
-
-
-        console.log(response.textStream)
-
         return {
-            output: response.textStream,
+            output: text,
             fileReferences: result.map(r => ({ filename: r.filename, sourceCode: r.sourceCode, summary: r.summary }))
         }
 }

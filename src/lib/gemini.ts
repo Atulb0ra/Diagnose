@@ -49,7 +49,7 @@ Please summarise the following diff file:`;
 
 export const aiSummariseCommit = async (diff: string) => {
     const response = await groq.chat.completions.create({
-      model: "llama-3.3-70b-versatile",
+      model: "openai/gpt-oss-120b",
       messages: [
         { role: "system", content: PROMPT },
         { role: "user", content: diff },
@@ -67,7 +67,7 @@ export async function summariseCode(doc : Document){
         const code = doc.pageContent.slice(0, 10000);
 
     const response = await groq.chat.completions.create({
-      model: "llama-3.3-70b-versatile",
+      model: "openai/gpt-oss-120b",
       messages: [
         {
           role: "system",

@@ -32,19 +32,26 @@ const AskQuestionCard = () => {
         setLoading(true)
 
         try {
+            /*
             const { output, fileReferences } = await askQuestion(question, project.id)
             setOpen(true)
             setFileReferences(fileReferences)
-
             setLoading(false)
-
             for await (const chunk of output) {
                 if (chunk) {
                     setAnswer(prev => prev + chunk)
                 }
             }
+            */
+            const { output, fileReferences } = await askQuestion(question, project.id)
+            setFileReferences(fileReferences)
+            setAnswer(output)
+            setOpen(true)
         } catch (err) {
             console.error("Error asking question:", err)
+            toast.error(err instanceof Error ? err.message : "Failed to generate an answer.")
+        } finally {
+            setLoading(false)
         }
     }
 
